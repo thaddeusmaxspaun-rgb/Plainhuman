@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlainDraft Humanizer</title>
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & THEME PALETTE
+       Clean light academic workbench default + dark mode support
+       ===================================================================== */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-hover: #e2e8f0;
+      --border-hairline: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --success-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --err-text: #991b1b;
+      --highlight-edit-bg: #fef08a;
+      --highlight-edit-fg: #0f172a;
+      --highlight-lock-bg: #dbeafe;
+      --highlight-lock-fg: #1e3a8a;
+      --radius-card: 12px;
+      --radius-ctrl: 8px;
+      --radius-pill: 999px;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    body.dark {
+      --bg-page: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #1e293b;
+      --bg-hover: #334155;
+      --border-hairline: #1f2937;
+      --border-strong: #374151;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --accent-border: rgba(96, 165, 250, 0.35);
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --success-border: rgba(52, 211, 153, 0.35);
+      --success-text: #6ee7b7;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(251, 191, 36, 0.35);
+      --warn-text: #fcd34d;
+      --err-bg: rgba(239, 68, 68, 0.15);
+      --err-border: rgba(248, 113, 113, 0.4);
+      --err-text: #fca5a5;
+      --highlight-edit-bg: rgba(250, 204, 21, 0.28);
+      --highlight-edit-fg: #fef08a;
+      --highlight-lock-bg: rgba(59, 130, 246, 0.24);
+      --highlight-lock-fg: #93c5fd;
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    /* =====================================================================
+       2. RESET & LAYOUT ARCHITECTURE
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 18px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 14px 16px;
+    }
+
+    /* Header */
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background-color: var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .app-subtitle {
+      margin: 1px 0 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Status Pill & Banners */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #10b981;
+      flex-shrink: 0;
+    }
+
+    .status-pill.live .status-dot {
+      background-color: var(--accent);
+    }
+
+    .status-pill.warn .status-dot {
+      background-color: #f59e0b;
+    }
+
+    .error-banner {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: var(--radius-ctrl);
+      background-color: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .error-banner.visible {
+      display: flex;
+    }
+
+    /* Collapsible AI Engine Settings */
+    .settings-panel {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .settings-panel.open {
+      display: block;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 820px) {
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Inputs, Selects & Buttons */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    input[type="text"],
+    input[type="password"],
+    select {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .row-inline {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .row-inline input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: var(--bg-subtle);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button.btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.btn-sm {
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    button.btn-pill {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      background-color: var(--bg-subtle);
+      border-color: var(--border-hairline);
+      color: var(--text-secondary);
+    }
+
+    button.btn-pill.active {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Controls Strip */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.6fr;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 900px) {
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .preset-strip {
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .muted-note {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Action Bar */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+    }
+
+    .badge.ok {
+      background-color: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
+    .badge.warn {
+      background-color: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    /* Two-Column Workbench */
+    .workbench {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 860px) {
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .pane-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pane-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 280px;
+      resize: vertical;
+      padding: 12px 13px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.65;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .highlight-box {
+      display: none;
+      width: 100%;
+      min-height: 280px;
+      padding: 12px 13px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-y: auto;
+    }
+
+    .highlight-box.visible {
+      display: block;
+    }
+
+    mark.changed-word {
+      background-color: var(--highlight-edit-bg);
+      color: var(--highlight-edit-fg);
+      padding: 1px 3px;
+      border-radius: 3px;
+      font-weight: 500;
+    }
+
+    mark.locked-token {
+      background-color: var(--highlight-lock-bg);
+      color: var(--highlight-lock-fg);
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .beside-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-ctrl);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .beside-drawer.open {
+      display: flex;
+    }
+
+    .beside-drawer textarea {
+      min-height: 90px;
+      background-color: var(--bg-surface);
+    }
+
+    .pane-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Sentence Rhythm Comparison */
+    .rhythm-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 760px) {
+      .rhythm-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .rhythm-card {
+      padding: 10px 12px;
+      border-radius: var(--radius-ctrl);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .rhythm-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .bars-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 78px;
+      padding-top: 6px;
+    }
+
+    .bar-item {
+      flex: 1;
+      min-width: 6px;
+      max-width: 28px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 3px;
+    }
+
+    .bar-rect {
+      width: 100%;
+      border-radius: 4px 4px 1px 1px;
+      min-height: 4px;
+      transition: height 0.2s ease;
+    }
+
+    .bar-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .disclaimer {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: var(--radius-ctrl);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Bar & Collapsible AI Engine Settings -->
+    <header class="card">
+      <div class="header-row">
+        <div class="brand">
+          <div class="brand-badge" aria-hidden="true">PD</div>
+          <div>
+            <h1 class="app-title">PlainDraft Humanizer</h1>
+            <p class="app-subtitle">Plain-language humanizer with multi-pass sentence rewriting and zero-drift token protection</p>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <span id="status-pill" class="status-pill" role="status" aria-live="polite">
+            <span class="status-dot"></span>
+            <span id="status-label">Offline Local Engine (Instant)</span>
+          </span>
+          <button id="settings-toggle-btn" type="button" class="btn-sm">AI Engine Settings</button>
+          <button id="theme-toggle-btn" type="button" class="btn-sm">Dark Mode</button>
+        </div>
+      </div>
+
+      <div id="error-banner" class="error-banner" role="alert">
+        <span id="error-text"></span>
+        <button id="error-dismiss-btn" type="button" class="btn-sm">Dismiss</button>
+      </div>
+
+      <div id="settings-panel" class="settings-panel" aria-hidden="true">
+        <div class="settings-grid">
+          <div class="field">
+            <label for="engine-select">Rewriting Engine</label>
+            <select id="engine-select">
+              <option value="offline" selected>Offline Local Engine (Instant)</option>
+              <option value="gemini">Gemini API (gemini-2.5-flash &rarr; gemini-2.0-flash)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="api-key-input">Gemini API Key (Saved in Browser)</label>
+            <div class="row-inline">
+              <input
+                id="api-key-input"
+                type="password"
+                placeholder="Optional Google AI Studio API key..."
+                autocomplete="off"
+              />
+              <button id="key-visibility-btn" type="button" class="btn-sm">Show</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Key Actions</label>
+            <div class="row-inline">
+              <button id="save-key-btn" type="button" class="btn-sm">Save Key</button>
+              <button id="clear-key-btn" type="button" class="btn-sm">Clear Key</button>
+            </div>
+          </div>
+        </div>
+        <div class="muted-note" style="margin-top:8px;">
+          Works 100% offline with zero setup. If you select Gemini API and provide a key, it calls <strong>gemini-2.5-flash</strong> first and falls back to <strong>gemini-2.0-flash</strong> if needed; if no key is set or a call fails, it falls back cleanly to the offline engine and reports any API error clearly.
+        </div>
+      </div>
+    </header>
+
+    <!-- Quick Presets, Cadence Style & Protected Terms -->
+    <section class="card">
+      <div class="controls-grid">
+        <div class="field">
+          <label for="cadence-select">Cadence Variation</label>
+          <select id="cadence-select">
+            <option value="0" selected>1. Plain &amp; Natural</option>
+            <option value="1">2. Direct &amp; Crisp</option>
+            <option value="2">3. Grounded Thesis</option>
+            <option value="3">4. Varied Rhythm</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sample-select">Quick Sample Loader</label>
+          <select id="sample-select">
+            <option value="sme_sample" selected>SME &amp; Recruitment Sample</option>
+            <option value="background_11">1.1 Background Sample</option>
+            <option value="ai_heavy">AI-Heavy Thesis Draft</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="protected-terms-input">Protected Terms (Comma-Separated)</label>
+          <input
+            id="protected-terms-input"
+            type="text"
+            value="Tarlac City, SMEs, BSBA-HRM, Likert scale, AMA Education System"
+          />
+        </div>
+      </div>
+
+      <div class="preset-strip">
+        <div class="pill-group" aria-label="Quick sample and cadence buttons">
+          <button id="quick-bg-btn" type="button" class="btn-pill">1.1 Background Sample</button>
+          <button id="quick-ai-btn" type="button" class="btn-pill">AI-Heavy Draft</button>
+          <button type="button" class="btn-pill active" data-cadence="0">1. Plain &amp; Natural</button>
+          <button type="button" class="btn-pill" data-cadence="1">2. Direct &amp; Crisp</button>
+          <button type="button" class="btn-pill" data-cadence="2">3. Grounded Thesis</button>
+          <button type="button" class="btn-pill" data-cadence="3">4. Varied Rhythm</button>
+        </div>
+        <span id="cadence-hint" class="muted-note">
+          Rewrites stiff phrases into everyday wording with varied sentence flow
+        </span>
+      </div>
+    </section>
+
+    <!-- Primary Actions & Token Protection Status -->
+    <div class="card action-bar">
+      <div class="pill-group">
+        <button id="humanize-btn" type="button" class="btn-primary">Humanize Text</button>
+        <button id="reroll-btn" type="button">Re-Roll Variation</button>
+        <button id="copy-btn" type="button">Copy Output</button>
+        <button id="download-btn" type="button">Download .TXT</button>
+      </div>
+
+      <div class="pill-group">
+        <span id="engine-badge" class="badge">Offline Local Engine · Roll #1</span>
+        <span id="integrity-badge" class="badge ok">Protected Tokens: 100% Intact</span>
+      </div>
+    </div>
+
+    <!-- Two-Column Workbench -->
+    <main class="workbench">
+      <section class="card pane">
+        <div class="pane-top">
+          <h2 class="pane-title">Input Text</h2>
+          <div class="pill-group">
+            <span id="input-stats" class="badge">0 words · 0 sentences</span>
+            <button id="paste-beside-btn" type="button" class="btn-sm">Paste / Add Beside</button>
+            <button id="clear-btn" type="button" class="btn-sm">Clear</button>
+          </div>
+        </div>
+
+        <textarea
+          id="input-text"
+          placeholder="Paste or type your thesis, academic, or general text here..."
+        ></textarea>
+
+        <div id="beside-drawer" class="beside-drawer" aria-hidden="true">
+          <div class="muted-note" style="font-weight:600; color:var(--text-primary);">
+            Paste / Add Beside Current Text
+          </div>
+          <textarea
+            id="beside-text"
+            placeholder="Paste extra text to append beside your current draft or replace it..."
+          ></textarea>
+          <div class="pill-group">
+            <button id="append-beside-btn" type="button" class="btn-sm btn-primary">Add Beside Input</button>
+            <button id="replace-beside-btn" type="button" class="btn-sm">Replace Input</button>
+            <button id="cancel-beside-btn" type="button" class="btn-sm">Cancel</button>
+          </div>
+        </div>
+
+        <div class="pane-bottom">
+          <span class="muted-note">
+            Locks quotes, (Smith, 2023) / (Dela Cruz &amp; Santos, 2025) / (Reyes et al., 2024) / [1], 1.1, n = 145, r = 0.68, p = 0.001, 38.4%, 2026, and protected terms.
+          </span>
+        </div>
+      </section>
+
+      <section class="card pane">
+        <div class="pane-top">
+          <h2 class="pane-title">Humanized Output</h2>
+          <div class="pill-group">
+            <span id="output-stats" class="badge">0 words · 0 sentences</span>
+            <button id="highlight-btn" type="button" class="btn-sm">Highlight Edits: Off</button>
+          </div>
+        </div>
+
+        <textarea
+          id="output-text"
+          placeholder="Rewritten human-sounding text appears here..."
+        ></textarea>
+
+        <div id="output-highlight" class="highlight-box" aria-live="polite"></div>
+
+        <div class="pane-bottom">
+          <span id="words-changed-label" class="muted-note">0 / 0 words changed (0%)</span>
+          <span id="locked-tokens-badge" class="badge">0 locked tokens</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sentence Rhythm Comparison Chart -->
+    <section class="card">
+      <div class="pane-top">
+        <h2 class="pane-title">Sentence Rhythm (Words per Sentence)</h2>
+        <span id="rhythm-summary" class="muted-note">Input vs. Humanized cadence</span>
+      </div>
+
+      <div class="rhythm-grid">
+        <div class="rhythm-card">
+          <div class="rhythm-header">
+            <span>Input Cadence</span>
+            <span id="input-rhythm-meta">0 sentences</span>
+          </div>
+          <div id="input-bars" class="bars-wrap"></div>
+        </div>
+
+        <div class="rhythm-card">
+          <div class="rhythm-header">
+            <span>Humanized Cadence</span>
+            <span id="output-rhythm-meta">0 sentences</span>
+          </div>
+          <div id="output-bars" class="bars-wrap"></div>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        <strong>Note on AI detection:</strong> AI detectors estimate statistical patterns and are probabilistic rather than exact proof of authorship. No tool can guarantee bypassing every detector in every setting.
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         CONFIGURATION, PRESETS & STORAGE KEYS
+         ===================================================================== */
+      var STORAGE_KEY = "plaindraft_gemini_api_key_v2";
+      var STORAGE_ENGINE = "plaindraft_engine_mode_v2";
+
+      var SAMPLES = {
+        sme_sample:
+          "Business Organizations and Small and Medium Enterprises (SMEs). The findings may serve as a reference for organizations that use online recruitment platforms to advertise job vacancies and receive applications. They may use the results to evaluate their recruitment practices and identify possible improvements.\n" +
+          "Online Recruitment Platform Developers. The results may provide information about the usability concerns experienced by job seekers. These insights may help developers identify possible improvements in platform navigation, information presentation, and application procedures.\n" +
+          "Future Researchers. This study may serve as a reference for future researchers interested in online recruitment, platform usability, applicant behavior, and job application intention. It may also provide a basis for conducting related studies in organizations that use online recruitment platforms to advertise job vacancies and receive applications.",
+        background_11:
+          "1.1 Background to the study The technology has changed the nature of recruitment in businesses. Previously, job applicants relied on print advertisement, walk-in application, and referral from family and friends to be eligible for secure job prospects. Today, online job boards feature open positions, information about jobs, and interested applicants from companies. These platforms provide a convenient medium for job seekers to secure a job without physically traveling to the company headquarters.",
+        ai_heavy:
+          "In today's fast-paced world, it is worth noting that workplace platforms not only facilitate hiring, but also foster stronger teams across Tarlac City (Dela Cruz & Santos, 2025). Furthermore, survey data from BSBA-HRM respondents (n = 145, r = 0.68, p = 0.001) using a 5-point Likert scale showed a 38.4% drop in screening delays in 2026, highlighting how structured workflows streamline hiring. Moreover, researchers must delve into how digital tools bolster applicant trust (Reyes et al., 2024) [1]."
+      };
+
+      var CADENCES = [
+        {
+          name: "1. Plain & Natural",
+          hint: "Rewrites stiff phrases into everyday wording with varied sentence flow"
+        },
+        {
+          name: "2. Direct & Crisp",
+          hint: "Trims extra words and splits long sentences into clear, direct statements"
+        },
+        {
+          name: "3. Grounded Thesis",
+          hint: "Uses natural, steady academic wording without stiff AI filler"
+        },
+        {
+          name: "4. Varied Rhythm",
+          hint: "Mixes short and medium sentences with reordered clauses for natural variety"
+        }
+      ];
+
+      /* =====================================================================
+         PASS 1 & PASS 2 DICTIONARIES: AI CLICHÉS, PHRASES & PLAIN VOCABULARY
+         ===================================================================== */
+      var PHRASE_REWRITES = [
+        {
+          rx: /\bthe findings may serve as a reference for\b/gi,
+          choices: [
+            "what we found can guide",
+            "these results offer a helpful guide for",
+            "this study gives practical direction for",
+            "our findings can help"
+          ]
+        },
+        {
+          rx: /\bmay serve as a reference for\b/gi,
+          choices: [
+            "can give a useful guide for",
+            "can help guide",
+            "offers practical direction for",
+            "can point the way for"
+          ]
+        },
+        {
+          rx: /\bmay provide information about\b/gi,
+          choices: [
+            "can show",
+            "can point out",
+            "helps explain",
+            "gives a clear look at"
+          ]
+        },
+        {
+          rx: /\bidentify possible improvements\b/gi,
+          choices: [
+            "spot weak areas",
+            "find ways to do better",
+            "see where changes help",
+            "catch places to improve"
+          ]
+        },
+        {
+          rx: /\buse online recruitment platforms to advertise job vacancies and receive applications\b/gi,
+          choices: [
+            "post open jobs and collect applications on hiring websites",
+            "put up job ads and take in applications online",
+            "list job openings and gather applications through online hiring sites"
+          ]
+        },
+        {
+          rx: /\badvertise job vacancies\b/gi,
+          choices: [
+            "post open jobs",
+            "put out job ads",
+            "list open roles"
+          ]
+        },
+        {
+          rx: /\breceive applications\b/gi,
+          choices: [
+            "take in applications",
+            "collect applications",
+            "get applications"
+          ]
+        },
+        {
+          rx: /\bevaluate their recruitment practices\b/gi,
+          choices: [
+            "check how well their hiring works",
+            "look closely at how they hire",
+            "review their hiring steps"
+          ]
+        },
+        {
+          rx: /\bexperienced by job seekers\b/gi,
+          choices: [
+            "that applicants run into",
+            "that job hunters face",
+            "that people applying for jobs hit"
+          ]
+        },
+        {
+          rx: /\bplatform navigation, information presentation, and application procedures\b/gi,
+          choices: [
+            "moving through the site, reading job details, and sending applications",
+            "finding pages, reading job info, and filling out applications",
+            "site layout, clear job details, and how people submit applications"
+          ]
+        },
+        {
+          rx: /\binterested in\b/gi,
+          choices: [
+            "looking into",
+            "studying",
+            "focused on"
+          ]
+        },
+        {
+          rx: /\bapplicant behavior, and job application intention\b/gi,
+          choices: [
+            "how applicants act and whether they actually apply",
+            "applicant habits and how likely people are to apply",
+            "how people behave when applying and their plans to apply"
+          ]
+        },
+        {
+          rx: /\bmay also provide a basis for conducting related studies\b/gi,
+          choices: [
+            "can also back up future studies",
+            "gives a starting point for follow-up research",
+            "can help shape later studies on the topic"
+          ]
+        },
+        {
+          rx: /\bserves as\b|\bfunctions as\b|\bplays a key role\b/gi,
+          choices: [
+            "acts as",
+            "works as",
+            "matters a lot"
+          ]
+        },
+        {
+          rx: /\bdelve into\b|\bdelve\b/gi,
+          choices: [
+            "look closely at",
+            "dig into",
+            "examine"
+          ]
+        },
+        {
+          rx: /\bleverage\b|\bleveraged\b|\bleveraging\b/gi,
+          choices: [
+            "use",
+            "put to work",
+            "draw on"
+          ]
+        },
+        {
+          rx: /\butilize\b|\butilized\b|\butilizing\b/gi,
+          choices: [
+            "use",
+            "rely on",
+            "work with"
+          ]
+        },
+        {
+          rx: /\bfacilitate\b|\bfacilitated\b|\bfacilitating\b/gi,
+          choices: [
+            "help",
+            "make easier",
+            "smooth out"
+          ]
+        },
+        {
+          rx: /\bfoster\b|\bfostered\b|\bfostering\b/gi,
+          choices: [
+            "build",
+            "encourage",
+            "grow"
+          ]
+        },
+        {
+          rx: /\benhance\b|\benhanced\b|\benhancing\b/gi,
+          choices: [
+            "improve",
+            "strengthen",
+            "upgrade"
+          ]
+        },
+        {
+          rx: /\bbolster\b|\bbolstered\b|\bbolstering\b/gi,
+          choices: [
+            "support",
+            "back up",
+            "strengthen"
+          ]
+        },
+        {
+          rx: /\bunderscore\b|\bunderscored\b|\bunderscoring\b/gi,
+          choices: [
+            "point to",
+            "show clearly",
+            "bring out"
+          ]
+        },
+        {
+          rx: /\bhighlight\b|\bhighlighted\b|\bhighlighting\b|\bshowcase\b|\bshowcased\b|\bshowcasing\b/gi,
+          choices: [
+            "show",
+            "point out",
+            "bring to light"
+          ]
+        },
+        {
+          rx: /\bpivotal\b|\bcrucial\b/gi,
+          choices: [
+            "key",
+            "major",
+            "central"
+          ]
+        },
+        {
+          rx: /\benduring\b|\blast(?:ing)?\b/gi,
+          choices: [
+            "lasting",
+            "long-term",
+            "steady"
+          ]
+        },
+        {
+          rx: /\bintricate\b/gi,
+          choices: [
+            "complex",
+            "layered",
+            "detailed"
+          ]
+        },
+        {
+          rx: /\blandscape\b/gi,
+          choices: [
+            "field",
+            "setting",
+            "picture"
+          ]
+        },
+        {
+          rx: /\btapestry\b/gi,
+          choices: [
+            "mix",
+            "blend",
+            "range"
+          ]
+        },
+        {
+          rx: /\btestament\b/gi,
+          choices: [
+            "clear sign",
+            "solid proof",
+            "good example"
+          ]
+        },
+        {
+          rx: /\bvibrant\b|\brobust\b/gi,
+          choices: [
+            "active",
+            "strong",
+            "lively"
+          ]
+        },
+        {
+          rx: /\bmoreover\b|\bfurthermore\b|\badditionally\b|\bconsequently\b/gi,
+          choices: [
+            "also",
+            "besides",
+            "on top of that"
+          ]
+        }
+      ];
+
+      /* =====================================================================
+         PASS 3 DICTIONARY: EVERYDAY WORD SWAPS FOR SUBSTANTIAL REWRITING
+         ===================================================================== */
+      var WORD_SWAPS = {
+        study: ["research", "paper", "project"],
+        studies: ["research", "studies", "work"],
+        research: ["study", "work", "research"],
+        researchers: ["writers", "scholars", "researchers"],
+        results: ["findings", "outcomes", "results"],
+        findings: ["results", "takeaways", "findings"],
+        insights: ["lessons", "points", "findings"],
+        job: ["role", "work", "job"],
+        jobs: ["roles", "openings", "jobs"],
+        recruitment: ["hiring", "recruiting", "hiring work"],
+        applicants: ["job hunters", "candidates", "applicants"],
+        applicant: ["job hunter", "candidate", "applicant"],
+        organizations: ["firms", "companies", "groups"],
+        organization: ["firm", "company", "group"],
+        businesses: ["firms", "shops", "companies"],
+        business: ["firm", "company", "business"],
+        online: ["web-based", "digital", "online"],
+        platform: ["site", "system", "platform"],
+        platforms: ["sites", "tools", "platforms"],
+        usable: ["easy to use", "clear", "usable"],
+        usability: ["ease of use", "usability", "how easy it is to use"],
+        concerns: ["issues", "worries", "problems"],
+        concern: ["issue", "worry", "problem"],
+        improvements: ["fixes", "upgrades", "changes"],
+        improvement: ["fix", "change", "upgrade"],
+        important: ["key", "worth noting", "important"],
+        possible: ["potential", "practical", "possible"],
+        help: ["assist", "guide", "help"],
+        helps: ["assists", "guides", "helps"],
+        show: ["point out", "reveal", "show"],
+        shows: ["points out", "reveals", "shows"],
+        use: ["rely on", "work with", "use"],
+        uses: ["relies on", "works with", "uses"],
+        used: ["relied on", "worked with", "used"],
+        using: ["relying on", "working with", "using"],
+        people: ["folks", "individuals", "people"],
+        many: ["several", "plenty of", "many"],
+        problem: ["snag", "hitch", "issue"],
+        problems: ["snags", "hitches", "issues"],
+        change: ["shift", "move", "change"],
+        changed: ["shifted", "moved", "changed"],
+        improve: ["fix", "strengthen", "make better"],
+        create: ["build", "set up", "make"],
+        allow: ["let", "give room to", "allow"],
+        allows: ["lets", "gives room to", "allows"],
+        related: ["similar", "linked", "related"],
+        future: ["later", "upcoming", "future"],
+        practices: ["habits", "routines", "ways of working"],
+        procedures: ["steps", "steps to apply", "process"]
+      };
+
+      var state = {
+        cadenceIndex: 0,
+        rollSeed: 1,
+        highlightEdits: false,
+        lastInput: "",
+        lastOutput: "",
+        lastLocked: [],
+        lastChangedCount: 0,
+        lastTotalWords: 0
+      };
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function escapeRx(str) {
+        return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+
+      function pickVariant(list, offset) {
+        var idx = Math.abs((state.rollSeed + state.cadenceIndex * 3 + offset) % list.length);
+        return list[idx];
+      }
+
+      function matchCase(sourceWord, replacement) {
+        if (!sourceWord || !replacement) return replacement;
+        if (sourceWord === sourceWord.toUpperCase() && sourceWord.length > 1) {
+          return replacement.toUpperCase();
+        }
+        if (sourceWord.charAt(0) === sourceWord.charAt(0).toUpperCase()) {
+          return replacement.charAt(0).toUpperCase() + replacement.slice(1);
+        }
+        return replacement;
+      }
+
+      function showError(msg) {
+        $("error-text").textContent = msg;
+        $("error-banner").classList.add("visible");
+        setStatus("Error", "warn");
+      }
+
+      function clearError() {
+        $("error-banner").classList.remove("visible");
+        $("error-text").textContent = "";
+      }
+
+      function setStatus(text, styleClass) {
+        $("status-label").textContent = text;
+        $("status-pill").className = "status-pill" + (styleClass ? " " + styleClass : "");
+      }
+
+      /* =====================================================================
+         1. ZERO-DRIFT TOKEN LOCKER
+         Uses clean alphanumeric tokens (TOKPROT000XTOK) with NO underscores
+         so standard word boundaries (\b) work reliably around every token.
+         ===================================================================== */
+      function getCustomProtectedTerms() {
+        var raw = $("protected-terms-input").value || "";
+        return raw
+          .split(",")
+          .map(function (s) { return s.trim(); })
+          .filter(function (s) { return s.length > 0; })
+          .sort(function (a, b) { return b.length - a.length; });
+      }
+
+      function lockProtectedTokens(text) {
+        var tokens = [];
+        var out = String(text || "");
+
+        function stash(match) {
+          var placeholder = "TOKPROT" + tokens.length + "XTOK";
+          tokens.push({ placeholder: placeholder, original: match });
+          return placeholder;
+        }
+
+        // 1. Quoted text ("...", '...', “...”, ‘...’)
+        out = out.replace(/"[^"\n]{1,300}"|\u201c[^\u201d\n]{1,300}\u201d|\u2018[^\u2019\n]{1,300}\u2019/g, stash);
+
+        // 2. Bracketed citations like [1] or [1, 2]
+        out = out.replace(/\[\d+(?:\s*,\s*\d+)*\]/g, stash);
+
+        // 3. Parenthetical citations like (Smith, 2023), (Dela Cruz & Santos, 2025), (Reyes et al., 2024)
+        out = out.replace(/\((?:[^()\n]{1,120}\b(?:19|20)\d{2}[a-z]?(?:\s*,\s*p+\.\s*\d+)?|[^()\n]{1,40}\b(?:et\s+al\.|&)\b[^()\n]{0,60})\)/g, stash);
+
+        // 4. Statistical expressions like n = 145, r = 0.68, p = 0.001
+        out = out.replace(/\b(?:n|N|r|R|p|t|F|z|df|M|SD)\s*(?:=|==|<|>|<=|>=)\s*-?\d+(?:\.\d+)?\b/g, stash);
+
+        // 5. Percentages, decimals like 1.1 or 38.4%, and standalone numbers like 2026
+        out = out.replace(/\b\d+(?:\.\d+)?%|\b\d+\.\d+\b|\b\d+\b/g, stash);
+
+        // 6. User-configured protected terms (e.g., Tarlac City, SMEs, BSBA-HRM, Likert scale, AMA Education System)
+        var customTerms = getCustomProtectedTerms();
+        if (customTerms.length > 0) {
+          var termRx = new RegExp("\\b(?:" + customTerms.map(escapeRx).join("|") + ")\\b", "g");
+          out = out.replace(termRx, stash);
+        }
+
+        return { lockedText: out, tokens: tokens };
+      }
+
+      function unlockProtectedTokens(text, tokens) {
+        var result = String(text || "");
+        for (var i = 0; i < tokens.length; i++) {
+          var item = tokens[i];
+          var rx = new RegExp(escapeRx(item.placeholder), "g");
+          result = result.replace(rx, function () {
+            return item.original;
+          });
+        }
+        return result;
+      }
+
+      function checkTokenIntegrity(finalText, tokens) {
+        if (!tokens || tokens.length === 0) {
+          return { intact: true, missingCount: 0 };
+        }
+        var missing = 0;
+        for (var i = 0; i < tokens.length; i++) {
+          if (finalText.indexOf(tokens[i].original) === -1) {
+            missing++;
+          }
+        }
+        return { intact: missing === 0, missingCount: missing };
+      }
+
+      /* =====================================================================
+         2. MULTI-PASS OFFLINE HUMANIZER ENGINE
+         Pass 1: AI tell & cliché stripping
+         Pass 2: Academic & thesis phrase-to-plain-English rewrites
+         Pass 3: Clause reordering, sentence splitting/merging & word swaps
+         ===================================================================== */
+      function pass1StripAiTells(text, sentIdx) {
+        var s = text;
+
+        // Remove common AI openers
+        s = s.replace(
+          /^\s*(?:In today's fast-paced world,|It is worth noting that|In conclusion,|Overall,|Ultimately,|Let's dive into[^,.:;]*[,.:;]?|At its core[,:]?|The real question is[^.?!]*[.?!]?)\s*/i,
+          ""
+        );
+
+        // Flatten "not only X but also Y" or "not X, it's Y"
+        s = s.replace(/\bnot\s+(?:only|just|merely)\s+([^,;.]+?)(?:,\s*|\s+)but\s+(?:also\s+)?/gi, function (_, first) {
+          return pickVariant(["both " + first.trim() + " and ", first.trim() + " as well as ", first.trim() + " and "], sentIdx);
+        });
+
+        s = s.replace(/\bnot\s+([^,;.]{2,45}?),\s+(?:it's|it is|but)\s+/gi, function (_, first) {
+          return "instead of " + first.trim() + ", ";
+        });
+
+        // Strip tacked-on "-ing" summaries at the end of clauses
+        s = s.replace(/,\s+(?:highlighting|underscoring|fostering|facilitating|showcasing|emphasizing|enhancing|bolstering)\s+([^.,;]+)/gi, function (_, tail) {
+          return pickVariant([". This shows " + tail.trim(), ". That points to " + tail.trim()], sentIdx);
+        });
+
+        // Convert em-dashes, en-dashes, and double hyphens to commas or periods
+        s = s.replace(/\s*(?:\u2014|\u2013|--)\s*/g, function () {
+          return state.cadenceIndex === 1 ? ". " : ", ";
+        });
+
+        return s;
+      }
+
+      function pass2RewritePhrases(text, sentIdx) {
+        var s = text;
+        for (var i = 0; i < PHRASE_REWRITES.length; i++) {
+          var entry = PHRASE_REWRITES[i];
+          if (entry.rx.test(s)) {
+            entry.rx.lastIndex = 0;
+            s = s.replace(entry.rx, function (matched) {
+              var chosen = pickVariant(entry.choices, sentIdx + i);
+              return matchCase(matched, chosen);
+            });
+          }
+        }
+        return s;
+      }
+
+      function pass3RestructureAndSwap(sentence, sentIdx) {
+        var s = String(sentence || "").trim();
+        if (!s) return "";
+
+        var cadence = state.cadenceIndex;
+
+        // Clause reordering for purpose / condition / cause clauses
+        if (cadence === 1 || cadence === 3) {
+          // "In order to X, Y" -> "Y so they can X"
+          var purposeMatch = s.match(/^In order to\s+([^,]+),\s*(.+)$/i);
+          if (purposeMatch) {
+            s = purposeMatch[2].trim().replace(/[.!?]+$/, "") + " so they can " + purposeMatch[1].trim();
+          } else {
+            // "When X, Y" -> "Y when X" on alternating sentences
+            var whenMatch = s.match(/^When\s+([^,]{4,60}),\s*(.+)$/i);
+            if (whenMatch && (sentIdx + state.rollSeed) % 2 === 1) {
+              s = whenMatch[2].trim().replace(/[.!?]+$/, "") + " when " + whenMatch[1].trim();
+            }
+          }
+        }
+
+        // Split long compound sentences into two shorter sentences on cadence 1 or 3
+        if ((cadence === 1 || cadence === 3) && s.split(/\s+/).length >= 16) {
+          var splitMatch = s.match(/^(.{25,}?),\s+(?:and|while|whereas|so)\s+(.{18,})$/i);
+          if (splitMatch) {
+            var left = splitMatch[1].trim().replace(/[.!?]+$/, "") + ".";
+            var right = splitMatch[2].trim();
+            right = right.charAt(0).toUpperCase() + right.slice(1);
+            if (!/[.!?]$/.test(right)) right += ".";
+            s = left + " " + right;
+          }
+        }
+
+        // Swap common words across TOKPROT...XTOK placeholders without touching placeholders
+        s = s.replace(/\b([A-Za-z]+)\b/g, function (word, cleanWord, offset) {
+          if (/^TOKPROT\d+XTOK$/i.test(cleanWord)) {
+            return cleanWord;
+          }
+          var lower = cleanWord.toLowerCase();
+          var options = WORD_SWAPS[lower];
+          if (!options || options.length === 0) {
+            return word;
+          }
+
+          // Higher swap density so 35%-70%+ of non-protected words shift naturally
+          var swapChance = cadence === 2 ? 0.65 : 0.85;
+          var hash = ((sentIdx * 7 + state.rollSeed * 13 + offset) % 100) / 100;
+          if (hash <= swapChance) {
+            var chosen = pickVariant(options, sentIdx + offset);
+            return matchCase(cleanWord, chosen);
+          }
+          return word;
+        });
+
+        // Clean punctuation spacing and ensure proper sentence capitalization
+        s = s.replace(/\s+([,.;:!?])/g, "$1").replace(/\s{2,}/g, " ").trim();
+        if (s.length > 0 && /^[a-z]/.test(s)) {
+          s = s.charAt(0).toUpperCase() + s.slice(1);
+        }
+        return s;
+      }
+
+      function countWords(text) {
+        var matches = String(text || "").match(/[A-Za-z0-9]+(?:[-'][A-Za-z0-9]+)*/g);
+        return matches ? matches.length : 0;
+      }
+
+      function countChangedWords(beforeText, afterText, tokens) {
+        var lockedSet = {};
+        if (tokens) {
+          for (var i = 0; i < tokens.length; i++) {
+            lockedSet[tokens[i].original.toLowerCase()] = true;
+          }
+        }
+
+        var beforeWords = String(beforeText || "").match(/[A-Za-z0-9]+(?:[-'][A-Za-z0-9]+)*/g) || [];
+        var afterWords = String(afterText || "").match(/[A-Za-z0-9]+(?:[-'][A-Za-z0-9]+)*/g) || [];
+        var maxLen = Math.max(beforeWords.length, afterWords.length);
+        var changed = 0;
+
+        for (var j = 0; j < maxLen; j++) {
+          var b = (beforeWords[j] || "").toLowerCase();
+          var a = (afterWords[j] || "").toLowerCase();
+          if (lockedSet[b] || lockedSet[a]) continue;
+          if (b !== a) {
+            changed++;
+          }
+        }
+        return { changed: changed, total: beforeWords.length };
+      }
+
+      function runOfflineHumanizer(rawText) {
+        var locked = lockProtectedTokens(rawText);
+        var paragraphs = locked.lockedText.split(/\n{2,}/);
+        var sentCounter = 0;
+
+        var processedParagraphs = paragraphs.map(function (para) {
+          if (!para.trim()) return "";
+          var chunks = para.match(/[^.!?]+[.!?]*\s*|.+/g) || [para];
+          var built = chunks.map(function (chunk) {
+            var trimmed = chunk.trim();
+            if (!trimmed) return "";
+            var trailing = /\s$/.test(chunk) ? " " : "";
+            var idx = sentCounter++;
+            var step1 = pass1StripAiTells(trimmed, idx);
+            var step2 = pass2RewritePhrases(step1, idx);
+            var step3 = pass3RestructureAndSwap(step2, idx);
+            return step3 + trailing;
+          }).join("");
+          return built.trim();
+        });
+
+        var unlocked = unlockProtectedTokens(processedParagraphs.join("\n\n"), locked.tokens);
+        var stats = countChangedWords(rawText, unlocked, locked.tokens);
+        var integrity = checkTokenIntegrity(unlocked, locked.tokens);
+
+        return {
+          text: unlocked,
+          tokens: locked.tokens,
+          changedWords: stats.changed,
+          totalWords: stats.total,
+          integrity: integrity,
+          engineLabel: "Offline Local Engine"
+        };
+      }
+
+      /* =====================================================================
+         3. OPTIONAL LIVE GEMINI API CLIENT (2.5-FLASH -> 2.0-FLASH FALLBACK)
+         ===================================================================== */
+      function callGeminiModel(apiKey, modelName, prompt) {
+        var endpoint =
+          "https://generativelanguage.googleapis.com/v1beta/models/" +
+          encodeURIComponent(modelName) +
+          ":generateContent?key=" +
+          encodeURIComponent(apiKey);
+
+        return fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.72 + state.cadenceIndex * 0.05
+            }
+          })
+        }).then(function (resp) {
+          return resp.json().catch(function () { return {}; }).then(function (data) {
+            if (!resp.ok) {
+              var msg = (data && data.error && data.error.message) || ("HTTP " + resp.status);
+              var err = new Error(msg);
+              err.status = resp.status;
+              throw err;
+            }
+            var parts =
+              data &&
+              data.candidates &&
+              data.candidates[0] &&
+              data.candidates[0].content &&
+              data.candidates[0].content.parts;
+            var out = parts && parts[0] && typeof parts[0].text === "string"
+              ? parts[0].text.trim()
+              : "";
+            if (!out) {
+              throw new Error("Empty response from Gemini.");
+            }
+            return out;
+          });
+        });
+      }
+
+      function runGeminiHumanizer(apiKey, rawText) {
+        var locked = lockProtectedTokens(rawText);
+        var cadence = CADENCES[state.cadenceIndex] || CADENCES[0];
+        var prompt = [
+          "Rewrite the text below in plain, natural human prose using style: " + cadence.name + " (" + cadence.hint + ").",
+          "Rules:",
+          "1. Keep every placeholder like TOKPROT0XTOK unchanged in its right spot.",
+          "2. Rewrite sentences naturally so the wording and rhythm feel human, avoiding AI clichés and stiff filler.",
+          "3. Return only the rewritten text.",
+          "",
+          "Text:",
+          locked.lockedText
+        ].join("\n");
+
+        return callGeminiModel(apiKey, "gemini-2.5-flash", prompt)
+          .then(function (txt) {
+            return { text: txt, model: "gemini-2.5-flash" };
+          })
+          .catch(function (err) {
+            var low = String(err && err.message || "").toLowerCase();
+            if (err && (err.status === 401 || low.indexOf("api key not valid") !== -1)) {
+              throw new Error("Invalid Gemini API key: " + err.message);
+            }
+            return callGeminiModel(apiKey, "gemini-2.0-flash", prompt).then(function (txt2) {
+              return { text: txt2, model: "gemini-2.0-flash" };
+            });
+          })
+          .then(function (res) {
+            var unlocked = unlockProtectedTokens(res.text, locked.tokens);
+            var stats = countChangedWords(rawText, unlocked, locked.tokens);
+            var integrity = checkTokenIntegrity(unlocked, locked.tokens);
+            return {
+              text: unlocked,
+              tokens: locked.tokens,
+              changedWords: stats.changed,
+              totalWords: stats.total,
+              integrity: integrity,
+              engineLabel: res.model
+            };
+          });
+      }
+
+      /* =====================================================================
+         4. SENTENCE RHYTHM, EDIT HIGHLIGHTING & UI UPDATES
+         ===================================================================== */
+      function splitIntoSentences(text) {
+        var norm = String(text || "").replace(/\s+/g, " ").trim();
+        if (!norm) return [];
+        var matches = norm.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [norm];
+        return matches
+          .map(function (s) { return s.trim(); })
+          .filter(function (s) { return s.length > 0; });
+      }
+
+      function getSentenceLengths(text) {
+        return splitIntoSentences(text).map(countWords);
+      }
+
+      function drawBars(containerId, lengths, color) {
+        var el = $(containerId);
+        el.innerHTML = "";
+        if (!lengths || lengths.length === 0) {
+          var span = document.createElement("span");
+          span.className = "muted-note";
+          span.textContent = "No sentences";
+          el.appendChild(span);
+          return;
+        }
+
+        var maxLen = Math.max.apply(null, lengths.concat([6]));
+        for (var i = 0; i < lengths.length; i++) {
+          var len = lengths[i];
+          var heightPct = Math.max(12, Math.round((len / maxLen) * 100));
+
+          var col = document.createElement("div");
+          col.className = "bar-item";
+          col.title = "Sentence " + (i + 1) + ": " + len + " words";
+
+          var bar = document.createElement("div");
+          bar.className = "bar-rect";
+          bar.style.height = heightPct + "%";
+          bar.style.backgroundColor = color;
+
+          var lbl = document.createElement("span");
+          lbl.className = "bar-num";
+          lbl.textContent = String(len);
+
+          col.appendChild(bar);
+          col.appendChild(lbl);
+          el.appendChild(col);
+        }
+      }
+
+      function renderHighlightedOutput(beforeText, afterText, tokens) {
+        var origWords = {};
+        String(beforeText || "")
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter(Boolean)
+          .forEach(function (w) { origWords[w] = true; });
+
+        var lockLookup = {};
+        if (tokens) {
+          for (var i = 0; i < tokens.length; i++) {
+            lockLookup[tokens[i].original] = true;
+          }
+        }
+
+        var parts = String(afterText || "").split(/(\s+|[.,;!?()"“”\[\]]+)/);
+        return parts.map(function (tok) {
+          if (!tok) return "";
+          if (lockLookup[tok]) {
+            return '<mark class="locked-token" title="Protected token">' + escapeHtml(tok) + "</mark>";
+          }
+          if (/^[A-Za-z][A-Za-z'-]*$/.test(tok) && !origWords[tok.toLowerCase()]) {
+            return '<mark class="changed-word">' + escapeHtml(tok) + "</mark>";
+          }
+          return escapeHtml(tok);
+        }).join("");
+      }
+
+      function refreshStatsAndRhythm() {
+        var inVal = $("input-text").value;
+        var outVal = $("output-text").value;
+
+        var inSents = splitIntoSentences(inVal);
+        var inLens = getSentenceLengths(inVal);
+        var inWords = countWords(inVal);
+
+        var outSents = splitIntoSentences(outVal);
+        var outLens = getSentenceLengths(outVal);
+        var outWords = countWords(outVal);
+
+        $("input-stats").textContent = inWords + " words · " + inSents.length + " sentences";
+        $("output-stats").textContent = outWords + " words · " + outSents.length + " sentences";
+
+        $("input-rhythm-meta").textContent =
+          inSents.length + " sentences" + (inLens.length ? " (" + Math.min.apply(null, inLens) + "–" + Math.max.apply(null, inLens) + "w)" : "");
+        $("output-rhythm-meta").textContent =
+          outSents.length + " sentences" + (outLens.length ? " (" + Math.min.apply(null, outLens) + "–" + Math.max.apply(null, outLens) + "w)" : "");
+
+        var dark = document.body.classList.contains("dark");
+        drawBars("input-bars", inLens, dark ? "#f59e0b" : "#d97706");
+        drawBars("output-bars", outLens, dark ? "#3b82f6" : "#2563eb");
+
+        if (state.highlightEdits) {
+          $("output-highlight").innerHTML = renderHighlightedOutput(inVal, outVal, state.lastLocked);
+        }
+      }
+
+      function applyOutputResult(inputText, result) {
+        state.lastInput = inputText;
+        state.lastOutput = result.text;
+        state.lastLocked = result.tokens || [];
+        state.lastChangedCount = result.changedWords || 0;
+        state.lastTotalWords = result.totalWords || countWords(inputText);
+
+        $("output-text").value = result.text;
+
+        var pct = state.lastTotalWords > 0
+          ? Math.min(100, Math.round((state.lastChangedCount / state.lastTotalWords) * 100))
+          : 0;
+        $("words-changed-label").textContent =
+          state.lastChangedCount + " / " + state.lastTotalWords + " words changed (" + pct + "%)";
+        $("locked-tokens-badge").textContent = state.lastLocked.length + " locked tokens";
+
+        var badge = $("integrity-badge");
+        if (result.integrity && result.integrity.intact) {
+          badge.className = "badge ok";
+          badge.textContent = "Protected Tokens: 100% Intact";
+        } else {
+          badge.className = "badge warn";
+          badge.textContent = "Protected Tokens: " + (result.integrity ? result.integrity.missingCount : 1) + " check needed";
+        }
+
+        $("engine-badge").textContent = result.engineLabel + " · Roll #" + state.rollSeed;
+        refreshStatsAndRhythm();
+      }
+
+      function handleHumanize(incrementRoll) {
+        clearError();
+        if (incrementRoll) {
+          state.rollSeed += 1;
+        }
+
+        var text = $("input-text").value;
+        if (!text.trim()) {
+          showError("Please enter or load some text in the Input Text box first.");
+          return;
+        }
+
+        var selectedEngine = $("engine-select").value;
+        var apiKey = ($("api-key-input").value || "").trim();
+
+        if (selectedEngine === "gemini") {
+          if (!apiKey) {
+            showError("Gemini API mode is active, but no API key was entered. Using Offline Local Engine instead.");
+            var resNoKey = runOfflineHumanizer(text);
+            applyOutputResult(text, resNoKey);
+            return;
+          }
+
+          $("humanize-btn").disabled = true;
+          $("reroll-btn").disabled = true;
+          setStatus("Calling Gemini...", "live");
+
+          runGeminiHumanizer(apiKey, text)
+            .then(function (res) {
+              applyOutputResult(text, res);
+              setStatus("Gemini (" + res.engineLabel + ")", "live");
+            })
+            .catch(function (err) {
+              showError("Gemini error: " + (err && err.message ? err.message : "Request failed") + " — fell back to Offline Local Engine.");
+              var fallback = runOfflineHumanizer(text);
+              applyOutputResult(text, fallback);
+            })
+            .finally(function () {
+              $("humanize-btn").disabled = false;
+              $("reroll-btn").disabled = false;
+            });
+        } else {
+          var offlineRes = runOfflineHumanizer(text);
+          applyOutputResult(text, offlineRes);
+          setStatus("Offline Local Engine (Instant)", "");
+        }
+      }
+
+      function selectCadence(idx, shouldRun) {
+        var safeIdx = ((idx % CADENCES.length) + CADENCES.length) % CADENCES.length;
+        state.cadenceIndex = safeIdx;
+        $("cadence-select").value = String(safeIdx);
+        $("cadence-hint").textContent = CADENCES[safeIdx].hint;
+
+        var pills = document.querySelectorAll("[data-cadence]");
+        for (var i = 0; i < pills.length; i++) {
+          var pVal = parseInt(pills[i].getAttribute("data-cadence"), 10);
+          pills[i].classList.toggle("active", pVal === safeIdx);
+        }
+
+        if (shouldRun) {
+          handleHumanize(true);
+        }
+      }
+
+      /* =====================================================================
+         5. DOM EVENT LISTENERS & STARTUP
+         ===================================================================== */
+      function wireEvents() {
+        $("theme-toggle-btn").addEventListener("click", function () {
+          var dark = document.body.classList.toggle("dark");
+          $("theme-toggle-btn").textContent = dark ? "Light Mode" : "Dark Mode";
+          refreshStatsAndRhythm();
+        });
+
+        $("settings-toggle-btn").addEventListener("click", function () {
+          var isOpen = $("settings-panel").classList.toggle("open");
+          $("settings-panel").setAttribute("aria-hidden", isOpen ? "false" : "true");
+        });
+
+        $("error-dismiss-btn").addEventListener("click", clearError);
+
+        $("key-visibility-btn").addEventListener("click", function () {
+          var inp = $("api-key-input");
+          var hidden = inp.type === "password";
+          inp.type = hidden ? "text" : "password";
+          $("key-visibility-btn").textContent = hidden ? "Hide" : "Show";
+        });
+
+        $("save-key-btn").addEventListener("click", function () {
+          clearError();
+          var val = ($("api-key-input").value || "").trim();
+          try {
+            localStorage.setItem(STORAGE_KEY, val);
+            setStatus(val ? "API Key Saved" : "API Key Cleared", $("engine-select").value === "gemini" ? "live" : "");
+          } catch (e) {
+            showError("Could not save API key in browser storage.");
+          }
+        });
+
+        $("clear-key-btn").addEventListener("click", function () {
+          clearError();
+          $("api-key-input").value = "";
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          if ($("engine-select").value === "gemini") {
+            $("engine-select").value = "offline";
+            try { localStorage.setItem(STORAGE_ENGINE, "offline"); } catch (e) {}
+          }
+          setStatus("Offline Local Engine (Instant)", "");
+          handleHumanize(true);
+        });
+
+        $("engine-select").addEventListener("change", function () {
+          clearError();
+          var mode = $("engine-select").value;
+          try { localStorage.setItem(STORAGE_ENGINE, mode); } catch (e) {}
+          if (mode === "gemini") {
+            setStatus("Gemini API Selected", "live");
+          } else {
+            setStatus("Offline Local Engine (Instant)", "");
+          }
+          handleHumanize(true);
+        });
+
+        $("cadence-select").addEventListener("change", function () {
+          selectCadence(parseInt($("cadence-select").value, 10) || 0, true);
+        });
+
+        var cadenceButtons = document.querySelectorAll("[data-cadence]");
+        for (var i = 0; i < cadenceButtons.length; i++) {
+          cadenceButtons[i].addEventListener("click", function () {
+            selectCadence(parseInt(this.getAttribute("data-cadence"), 10) || 0, true);
+          });
+        }
+
+        $("sample-select").addEventListener("change", function () {
+          var chosen = SAMPLES[$("sample-select").value];
+          if (chosen) {
+            $("input-text").value = chosen;
+            handleHumanize(true);
+          }
+        });
+
+        $("quick-bg-btn").addEventListener("click", function () {
+          $("sample-select").value = "background_11";
+          $("input-text").value = SAMPLES.background_11;
+          handleHumanize(true);
+        });
+
+        $("quick-ai-btn").addEventListener("click", function () {
+          $("sample-select").value = "ai_heavy";
+          $("input-text").value = SAMPLES.ai_heavy;
+          handleHumanize(true);
+        });
+
+        $("protected-terms-input").addEventListener("input", function () {
+          if ($("input-text").value.trim()) {
+            handleHumanize(false);
+          }
+        });
+
+        $("humanize-btn").addEventListener("click", function () {
+          handleHumanize(true);
+        });
+
+        $("reroll-btn").addEventListener("click", function () {
+          handleHumanize(true);
+        });
+
+        $("copy-btn").addEventListener("click", function () {
+          var out = $("output-text").value;
+          if (!out) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(out).catch(legacyCopy);
+          } else {
+            legacyCopy();
+          }
+          function legacyCopy() {
+            var ta = $("output-text");
+            var hidden = ta.style.display === "none";
+            if (hidden) ta.style.display = "block";
+            ta.select();
+            try { document.execCommand("copy"); } catch (e) {}
+            if (hidden) ta.style.display = "none";
+          }
+          var prev = $("copy-btn").textContent;
+          $("copy-btn").textContent = "Copied!";
+          setTimeout(function () { $("copy-btn").textContent = prev; }, 1200);
+        });
+
+        $("download-btn").addEventListener("click", function () {
+          var blob = new Blob([$("output-text").value || ""], { type: "text/plain;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "plaindraft-output.txt";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        });
+
+        // Paste / Add Beside drawer
+        $("paste-beside-btn").addEventListener("click", function () {
+          var open = $("beside-drawer").classList.toggle("open");
+          $("beside-drawer").setAttribute("aria-hidden", open ? "false" : "true");
+          if (open) $("beside-text").focus();
+        });
+
+        $("cancel-beside-btn").addEventListener("click", function () {
+          $("beside-drawer").classList.remove("open");
+          $("beside-drawer").setAttribute("aria-hidden", "true");
+        });
+
+        $("append-beside-btn").addEventListener("click", function () {
+          var extra = ($("beside-text").value || "").trim();
+          if (!extra) return;
+          var cur = $("input-text").value || "";
+          $("input-text").value = cur.trim() ? cur.trim() + " " + extra : extra;
+          $("beside-text").value = "";
+          $("beside-drawer").classList.remove("open");
+          $("beside-drawer").setAttribute("aria-hidden", "true");
+          handleHumanize(true);
+        });
+
+        $("replace-beside-btn").addEventListener("click", function () {
+          var extra = ($("beside-text").value || "").trim();
+          if (!extra) return;
+          $("input-text").value = extra;
+          $("beside-text").value = "";
+          $("beside-drawer").classList.remove("open");
+          $("beside-drawer").setAttribute("aria-hidden", "true");
+          handleHumanize(true);
+        });
+
+        $("clear-btn").addEventListener("click", function () {
+          clearError();
+          $("input-text").value = "";
+          $("output-text").value = "";
+          $("output-highlight").innerHTML = "";
+          state.lastInput = "";
+          state.lastOutput = "";
+          state.lastLocked = [];
+          state.lastChangedCount = 0;
+          state.lastTotalWords = 0;
+          $("words-changed-label").textContent = "0 / 0 words changed (0%)";
+          $("locked-tokens-badge").textContent = "0 locked tokens";
+          $("integrity-badge").className = "badge ok";
+          $("integrity-badge").textContent = "Protected Tokens: 100% Intact";
+          refreshStatsAndRhythm();
+        });
+
+        $("highlight-btn").addEventListener("click", function () {
+          state.highlightEdits = !state.highlightEdits;
+          var ta = $("output-text");
+          var box = $("output-highlight");
+          if (state.highlightEdits) {
+            $("highlight-btn").textContent = "Highlight Edits: On";
+            ta.style.display = "none";
+            box.classList.add("visible");
+            box.innerHTML = renderHighlightedOutput($("input-text").value, ta.value, state.lastLocked);
+          } else {
+            $("highlight-btn").textContent = "Highlight Edits: Off";
+            box.classList.remove("visible");
+            ta.style.display = "block";
+          }
+        });
+
+        $("input-text").addEventListener("input", refreshStatsAndRhythm);
+        $("output-text").addEventListener("input", refreshStatsAndRhythm);
+      }
+
+      function initApp() {
+        try {
+          var savedKey = localStorage.getItem(STORAGE_KEY);
+          if (savedKey) $("api-key-input").value = savedKey;
+          var savedEngine = localStorage.getItem(STORAGE_ENGINE);
+          if (savedEngine === "gemini" || savedEngine === "offline") {
+            $("engine-select").value = savedEngine;
+          }
+        } catch (e) {}
+
+        $("input-text").value = SAMPLES.sme_sample;
+        wireEvents();
+        selectCadence(0, false);
+        handleHumanize(false);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
